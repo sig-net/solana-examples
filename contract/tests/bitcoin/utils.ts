@@ -7,18 +7,22 @@ import { expect, AssertionError } from "chai";
 import * as bitcoin from "bitcoinjs-lib";
 import { secp256k1 } from "@noble/curves/secp256k1";
 import { ethers } from "ethers";
-import { contracts, utils as signetUtils } from "@sig-net/signet.js";
+import { contracts, constants as signetConstants } from "@sig-net/signet.js";
 import * as varuint from "varuint-bitcoin";
 import { Hex, hexToBytes } from "viem";
 import {
   ChainSignatureServer,
   BitcoinAdapterFactory,
   IBitcoinAdapter,
-  CryptoUtils,
 } from "fakenet-signer";
 
 const { getRequestIdBidirectional } = contracts.solana;
-import { CONFIG, SERVER_CONFIG } from "../../utils/envConfig";
+import {
+  CONFIG,
+  SERVER_CONFIG,
+  deriveMpcPrivateKey,
+  deriveMpcPublicKey,
+} from "../../utils/envConfig";
 import { randomBytes } from "crypto";
 
 export interface UTXO {
@@ -879,7 +883,7 @@ export const signHashWithMpc = (hash: Buffer): ChainSignaturePayload => {
 
 /**
  * Signs a hash using the derived MPC key for deposit claims.
- * Uses vault_authority PDA (derived from requester) + SOLANA_RESPOND_BIDIRECTIONAL_PATH.
+ * Uses the attestation key of the vault_authority PDA (derived from requester).
  */
 export const signHashWithMpcForDeposit = async (
   hash: Buffer,
@@ -891,10 +895,9 @@ export const signHashWithMpcForDeposit = async (
     program.programId
   );
 
-  const derivedKeyHex = await CryptoUtils.deriveSigningKey(
-    CONFIG.SOLANA_RESPOND_BIDIRECTIONAL_PATH,
-    vaultAuthorityPda.toString(),
-    CONFIG.MPC_ROOT_PRIVATE_KEY
+  const derivedKeyHex = deriveMpcPrivateKey(
+    signetConstants.KEY_PURPOSES.ATTESTATION,
+    vaultAuthorityPda.toString()
   );
 
   const signingKey = new ethers.SigningKey(derivedKeyHex);
@@ -916,7 +919,7 @@ export const signHashWithMpcForDeposit = async (
 
 /**
  * Signs a hash using the derived MPC key for withdrawal completions.
- * Uses global_vault_authority PDA + SOLANA_RESPOND_BIDIRECTIONAL_PATH.
+ * Uses the attestation key of the global_vault_authority PDA.
  */
 export const signHashWithMpcForWithdrawal = async (
   hash: Buffer
@@ -927,10 +930,9 @@ export const signHashWithMpcForWithdrawal = async (
     program.programId
   );
 
-  const derivedKeyHex = await CryptoUtils.deriveSigningKey(
-    CONFIG.SOLANA_RESPOND_BIDIRECTIONAL_PATH,
-    globalVaultPda.toString(),
-    CONFIG.MPC_ROOT_PRIVATE_KEY
+  const derivedKeyHex = deriveMpcPrivateKey(
+    signetConstants.KEY_PURPOSES.ATTESTATION,
+    globalVaultPda.toString()
   );
 
   const signingKey = new ethers.SigningKey(derivedKeyHex);
@@ -1359,12 +1361,10 @@ const deriveBtcTarget = (
   path: string
 ): BtcTarget => {
   const { btcUtils } = requireContext();
-  const uncompressedPubkey = signetUtils.cryptography.deriveChildPublicKey(
-    CONFIG.MPC_ROOT_PUBLIC_KEY as `04${string}`,
+  const uncompressedPubkey = deriveMpcPublicKey(
+    signetConstants.KEY_PURPOSES.BIDIRECTIONAL,
     pda.toString(),
-    path,
-    CONFIG.SOLANA_CAIP2_ID,
-    CONFIG.KEY_VERSION
+    path
   );
   const compressedPubkey = btcUtils.compressPublicKey(uncompressedPubkey);
   return {

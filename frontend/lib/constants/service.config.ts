@@ -24,6 +24,6 @@ export const SERVICE_CONFIG = {
   },
   RETRY: {
     /** Default key version for request generation */
-    DEFAULT_KEY_VERSION: 1,
+    DEFAULT_KEY_VERSION: 2,
   },
 } as const;

@@ -38,7 +38,7 @@
     "@radix-ui/react-slot": "^1.2.3",
     "@radix-ui/react-tooltip": "^1.2.8",
     "@sig-net/midnight": "0.19.0",
-    "@sig-net/signet.js": "^0.5.2",
+    "@sig-net/signet.js": "^0.7.0",
     "@solana/connector": "^0.2.2",
     "@solana/spl-token": "^0.4.14",
     "@solana/web3.js": "1.69.0",

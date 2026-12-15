@@ -54,7 +54,7 @@ pub fn deposit_erc20(
         &ctx.accounts.requester_pda.key(),
         &rlp_encoded_tx,
         &caip2_id,
-        1, // key_version
+        crate::constants::MPC_KEY_VERSION,
         &path,
         "ECDSA",
         "",
@@ -122,7 +122,7 @@ pub fn deposit_erc20(
         cpi_ctx,
         rlp_encoded_tx,
         caip2_id,
-        1, // key_version
+        crate::constants::MPC_KEY_VERSION,
         path,
         "ECDSA".to_string(),
         "".to_string(),
@@ -232,7 +232,7 @@ pub fn withdraw_erc20(
         &ctx.accounts.requester.key(),
         &rlp_encoded_tx,
         &caip2_id,
-        1, // key_version
+        crate::constants::MPC_KEY_VERSION,
         &path,
         "ECDSA",
         "",
@@ -299,7 +299,7 @@ pub fn withdraw_erc20(
         cpi_ctx,
         rlp_encoded_tx,
         caip2_id,
-        1, // key_version
+        crate::constants::MPC_KEY_VERSION,
         path,
         "ECDSA".to_string(),
         "".to_string(),
@@ -326,7 +326,7 @@ pub fn complete_withdraw_erc20(
     let pending = &ctx.accounts.pending_withdrawal;
     let config = &ctx.accounts.config;
 
-    // Derive the expected address on-chain from MPC root public key + "root" path
+    // Derive the expected response signer: the global vault authority's attestation key
     // For withdrawals, the signer is always the global vault address
     let expected_address_bytes =
         crate::crypto::derive_withdrawal_expected_address(&config.mpc_root_public_key)?;
