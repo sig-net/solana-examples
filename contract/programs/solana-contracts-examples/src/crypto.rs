@@ -225,4 +225,18 @@ mod tests {
         );
         assert_eq!(epsilon, expected.to_bytes());
     }
+
+    // Expected value from keccak256 of the key version 2 attestation path, outside this crate.
+    #[test]
+    fn test_withdrawal_expected_address() {
+        let root = hex::decode(
+            "bb50e2d89a4ed70663d080659fe0ad4b9bc3e06c17a227433966cb59ceee020decddbf6e00192011648d13b1c00af770c0c1bb609d4d3a5c98a43772e0e18ef4",
+        )
+        .unwrap();
+        let address = derive_withdrawal_expected_address(&root.try_into().unwrap()).unwrap();
+        assert_eq!(
+            hex::encode(address),
+            "7ab5f7784dd56bcd6497d3a919cd168530b2e2d3"
+        );
+    }
 }
