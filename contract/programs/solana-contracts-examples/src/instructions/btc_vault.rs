@@ -109,7 +109,7 @@ pub fn deposit_btc(
         &ctx.accounts.requester_pda.key(),
         &txid_explorer_reversed_bytes,
         &caip2_id,
-        1,
+        crate::constants::MPC_KEY_VERSION,
         &path,
         "ECDSA",
         "",
@@ -175,7 +175,7 @@ pub fn deposit_btc(
         cpi_ctx,
         psbt_bytes,
         caip2_id,
-        1,
+        crate::constants::MPC_KEY_VERSION,
         path,
         "ECDSA".to_string(),
         "".to_string(),
@@ -350,7 +350,7 @@ pub fn withdraw_btc(
         &ctx.accounts.requester.key(),
         &txid_explorer_reversed_bytes,
         &caip2_id,
-        1,
+        crate::constants::MPC_KEY_VERSION,
         &path,
         "ECDSA",
         "",
@@ -408,7 +408,7 @@ pub fn withdraw_btc(
         cpi_ctx,
         psbt_bytes,
         caip2_id.clone(),
-        1,
+        crate::constants::MPC_KEY_VERSION,
         path,
         "ECDSA".to_string(),
         "".to_string(),
@@ -432,7 +432,7 @@ pub fn complete_withdraw_btc(
     let pending = &ctx.accounts.pending_withdrawal;
     let config = &ctx.accounts.config;
 
-    // Derive the expected address on-chain from MPC root public key + "root" path
+    // Derive the expected response signer: the global vault authority's attestation key
     // For withdrawals, the signer is always the global vault address
     let expected_address_bytes = crate::crypto::derive_withdrawal_expected_address(
         &config.mpc_root_public_key,

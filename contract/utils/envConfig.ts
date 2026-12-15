@@ -3,6 +3,7 @@ import { z } from "zod";
 import path from "path";
 import { secp256k1 } from "@noble/curves/secp256k1";
 import { CONFIG as FAKENET_CONFIG } from "fakenet-signer";
+import { keccak256, toBytes } from "viem";
 import {
   constants as signetConstants,
   utils as signetUtils,
@@ -284,11 +285,8 @@ export const CONFIG = {
   // network, so this is the destination identifier they expect in a request
   // id; it does not select the chain a transaction is broadcast to.
   ETHEREUM_CAIP2_ID: "eip155:1",
-  EPSILON_DERIVATION_PREFIX: FAKENET_CONFIG.EPSILON_DERIVATION_PREFIX,
   SOLANA_CAIP2_ID: FAKENET_CONFIG.SOLANA_CAIP2_ID,
-  KEY_VERSION: FAKENET_CONFIG.KEY_VERSION,
-  SOLANA_RESPOND_BIDIRECTIONAL_PATH:
-    FAKENET_CONFIG.SOLANA_RESPOND_BIDIRECTIONAL_PATH,
+  KEY_VERSION: signetConstants.MPC_KEY_VERSION_2,
   WAIT_FOR_FUNDING_MS: 5000,
   MPC_WAITS_FOR_ETH_FINALITY: ENV_CONFIG.MPC_WAITS_FOR_ETH_FINALITY === "true",
   // Budget for a single `waitForEvent` call. When the MPC waits for Ethereum
@@ -328,6 +326,44 @@ export const CONFIG = {
  */
 export const TEST_TIMEOUT_MS =
   CONFIG.WAIT_FOR_EVENT_TIMEOUT_MS + CONFIG.NON_EVENT_BUDGET_MS;
+
+/** Public key the MPC derives for `purpose` from `sender` (and `path`) on Solana. */
+export const deriveMpcPublicKey = (
+  purpose: signetConstants.KeyPurpose,
+  sender: string,
+  path = ""
+): string =>
+  signetUtils.cryptography.derivePublicKeyByPurpose({
+    rootPublicKey: CONFIG.MPC_ROOT_PUBLIC_KEY as `04${string}`,
+    purpose,
+    chainId: CONFIG.SOLANA_CAIP2_ID,
+    keyVersion: CONFIG.KEY_VERSION,
+    sender,
+    path,
+  });
+
+/** Private key of that key under the local MPC root private key, as `0x` hex. */
+export const deriveMpcPrivateKey = (
+  purpose: signetConstants.KeyPurpose,
+  sender: string,
+  path = ""
+): string => {
+  const derivationPath = signetUtils.cryptography.buildDerivationPath({
+    keyVersion: CONFIG.KEY_VERSION,
+    purpose,
+    chainId: CONFIG.SOLANA_CAIP2_ID,
+    sender,
+    path,
+  });
+  if (!CONFIG.MPC_ROOT_PRIVATE_KEY) {
+    throw new Error("MPC_ROOT_PRIVATE_KEY is required to sign as the MPC");
+  }
+  const epsilon = BigInt(keccak256(toBytes(derivationPath)));
+  const key =
+    (BigInt(CONFIG.MPC_ROOT_PRIVATE_KEY) + epsilon) %
+    BigInt(FAKENET_CONFIG.SECP256K1_N);
+  return "0x" + key.toString(16).padStart(64, "0");
+};
 
 export const SERVER_CONFIG = {
   SOLANA_RPC_URL: ENV_CONFIG.SOLANA_RPC_URL,

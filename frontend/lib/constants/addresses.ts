@@ -1,5 +1,8 @@
 import { PublicKey } from '@solana/web3.js';
-import { utils as signetUtils } from '@sig-net/signet.js';
+import {
+  constants as signetConstants,
+  utils as signetUtils,
+} from '@sig-net/signet.js';
 import { publicKeyToAddress } from 'viem/accounts';
 
 import { getClientEnv } from '@/lib/config/env.config';
@@ -23,7 +26,7 @@ export const CHAIN_SIGNATURES_PROGRAM_ID = new PublicKey(
 export const CHAIN_SIGNATURES_CONFIG = {
   MPC_ROOT_PUBLIC_KEY: env.NEXT_PUBLIC_MPC_ROOT_PUBLIC_KEY,
   SOLANA_CAIP2_ID: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
-  KEY_VERSION: 1,
+  KEY_VERSION: 2,
 } as const;
 
 export const RESPONDER_ADDRESS = env.NEXT_PUBLIC_RESPONDER_ADDRESS;
@@ -98,7 +101,7 @@ export function deriveConfigPda(): [PublicKey, number] {
 }
 
 /**
- * Derive public key using signet.js cryptography utilities
+ * Derive the bidirectional public key using signet.js cryptography utilities
  * Uses the same derivation method as the MPC contract tests
  */
 function deriveChildPublicKey(
@@ -110,13 +113,14 @@ function deriveChildPublicKey(
   const normalizedPubKey = basePublicKey.startsWith('0x')
     ? basePublicKey.slice(2)
     : basePublicKey;
-  return signetUtils.cryptography.deriveChildPublicKey(
-    normalizedPubKey as `04${string}`,
-    requesterAddress,
+  return signetUtils.cryptography.derivePublicKeyByPurpose({
+    rootPublicKey: normalizedPubKey as `04${string}`,
+    purpose: signetConstants.KEY_PURPOSES.BIDIRECTIONAL,
+    chainId: CHAIN_SIGNATURES_CONFIG.SOLANA_CAIP2_ID,
+    keyVersion: CHAIN_SIGNATURES_CONFIG.KEY_VERSION,
+    sender: requesterAddress,
     path,
-    CHAIN_SIGNATURES_CONFIG.SOLANA_CAIP2_ID,
-    CHAIN_SIGNATURES_CONFIG.KEY_VERSION,
-  );
+  });
 }
 
 /**

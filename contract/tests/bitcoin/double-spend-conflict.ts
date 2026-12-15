@@ -4,7 +4,7 @@ import { expect } from "chai";
 import * as bitcoin from "bitcoinjs-lib";
 import ECPairFactory from "ecpair";
 import * as ecc from "tiny-secp256k1";
-import { CryptoUtils } from "fakenet-signer";
+import { constants as signetConstants } from "@sig-net/signet.js";
 import {
   applySignaturesToPsbt,
   bnToBigInt,
@@ -21,7 +21,7 @@ import {
   startBtcEventListeners,
   teardownBitcoinTestContext,
 } from "./utils";
-import { CONFIG } from "../../utils/envConfig";
+import { CONFIG, deriveMpcPrivateKey } from "../../utils/envConfig";
 
 const ECPair = ECPairFactory(ecc);
 
@@ -135,10 +135,10 @@ describe("BTC Withdrawal Double-Spend Conflict", () => {
     }
 
     // Derive the global vault signing key (path = "root")
-    const derivedKeyHex = await CryptoUtils.deriveSigningKey(
-      CONFIG.BITCOIN_WITHDRAW_PATH, // "root"
+    const derivedKeyHex = deriveMpcPrivateKey(
+      signetConstants.KEY_PURPOSES.BIDIRECTIONAL,
       withdrawalPlan.globalVault.pda.toString(),
-      CONFIG.MPC_ROOT_PRIVATE_KEY
+      CONFIG.BITCOIN_WITHDRAW_PATH
     );
     const spendingKey = ECPair.fromPrivateKey(
       Buffer.from(derivedKeyHex.slice(2), "hex"),

@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.31.1",
-    "@sig-net/signet.js": "^0.5.2",
+    "@sig-net/signet.js": "^0.7.0",
     "bitcoin-core": "^5.0.0",
     "bitcoinjs-lib": "^7.0.0",
     "dotenv": "^17.2.3",

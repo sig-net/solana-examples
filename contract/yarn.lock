@@ -587,10 +587,10 @@
   dependencies:
     "@noble/hashes" "2.4.0"
 
-"@sig-net/signet.js@^0.5.2":
-  version "0.5.2"
-  resolved "https://registry.yarnpkg.com/@sig-net/signet.js/-/signet.js-0.5.2.tgz#0521c7a288c268ca0884d74fd2bdab4471bafe14"
-  integrity sha512-y9HOlwHC/GUzTqBkeuCBIbjJDidBLLQNiY2gpp3uPKkLpa8Xfg1AzYjHqexCJVAhKFozgJ72xuzs+MBQqq81+Q==
+"@sig-net/signet.js@^0.7.0":
+  version "0.7.0"
+  resolved "https://registry.yarnpkg.com/@sig-net/signet.js/-/signet.js-0.7.0.tgz#b986250ebb6abcca3316bd61aff42e98458d52fb"
+  integrity sha512-8KiuefF2Kv8HK1hOWv8lqKrhnktGViCM3K3ouU4ckQfzq5w/6aTxubqzcrd6drnj90mtzpfMo9cuzTndgxhnww==
   dependencies:
     "@coral-xyz/anchor" "^0.32.1"
     "@cosmjs/amino" "^0.39.0"
