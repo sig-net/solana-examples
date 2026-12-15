@@ -160,7 +160,9 @@ pub fn derive_ethereum_address(
     base_point.set_xy(&base_x, &base_y);
 
     // Step 4: Compute childPublicKey = basePublicKey + (epsilon × G)
-    let child_point = point_add(&base_point, &epsilon_g);
+    let mut child_point = point_add(&base_point, &epsilon_g);
+    child_point.x.normalize();
+    child_point.y.normalize();
 
     // Step 5: Compute Ethereum address = keccak256(childPublicKey)[12..32]
     let mut x_bytes = [0u8; 32];
