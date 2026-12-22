@@ -158,9 +158,9 @@ rewrites it to match `.env` when either has drifted.
   **only** when `DISABLE_LOCAL_CHAIN_SIGNATURE_SERVER=false`. The local fakenet
   signer is their sole consumer; the suite itself reaches Solana through
   `AnchorProvider.env()`.
-- `INFURA_API_KEY` — the fallback source for `SEPOLIA_RPC_URL`, and required
-  when `DISABLE_LOCAL_CHAIN_SIGNATURE_SERVER=false` because the fakenet signer
-  takes an Infura key directly.
+- `INFURA_API_KEY` — the fallback source for `SEPOLIA_RPC_URL`. With
+  `DISABLE_LOCAL_CHAIN_SIGNATURE_SERVER=false` that endpoint must also serve
+  `debug_traceTransaction`, which the fakenet signer reads outputs from.
 - `BITCOIN_NETWORK` — `regtest` or `testnet`.
 
 See `.env.example` for a working template.

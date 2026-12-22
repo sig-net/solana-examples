@@ -32,7 +32,7 @@ cp .env.example .env
 # RPC Endpoints
 NEXT_PUBLIC_HELIUS_RPC_URL="https://devnet.helius-rpc.com/?api-key=YOUR_API_KEY"
 NEXT_PUBLIC_ALCHEMY_API_KEY="YOUR_ALCHEMY_API_KEY"
-INFURA_API_KEY="YOUR_INFURA_API_KEY"
+NEXT_PUBLIC_SEPOLIA_RPC_URL="YOUR_SEPOLIA_RPC_URL"
 
 # Private key for relayer (array format)
 RELAYER_PRIVATE_KEY="[179,4,195,...]"

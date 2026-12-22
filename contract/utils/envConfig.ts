@@ -67,8 +67,7 @@ const envSchema = z
         "Must be a valid URL"
       )
       .optional(),
-    // Only still needed to compose the fallback URL above, and by the local
-    // chain signature server, whose config takes an Infura key directly.
+    // Only needed to compose the fallback URL above.
     INFURA_API_KEY: z.string().min(1).optional(),
     // Which MPC network to talk to. "dev" / "testnet" / "mainnet" resolve the
     // chain-signatures program and MPC root key together from signet.js.
@@ -178,7 +177,6 @@ const envSchema = z
         "SOLANA_RPC_URL",
         "SOLANA_PRIVATE_KEY",
         "MPC_ROOT_PRIVATE_KEY",
-        "INFURA_API_KEY",
       ] as const) {
         if (!data[key]) {
           ctx.addIssue({
@@ -269,7 +267,6 @@ const resolveSepoliaRpcUrl = (env: EnvConfig): string => {
 
 export const CONFIG = {
   SEPOLIA_RPC_URL: resolveSepoliaRpcUrl(ENV_CONFIG),
-  INFURA_API_KEY: ENV_CONFIG.INFURA_API_KEY,
   MPC_NETWORK: ENV_CONFIG.MPC_NETWORK,
   MPC_ROOT_PUBLIC_KEY: resolveBasePublicKey(ENV_CONFIG),
   CHAIN_SIGNATURES_PROGRAM_ID: resolveChainSignaturesProgramId(ENV_CONFIG),

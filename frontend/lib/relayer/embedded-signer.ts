@@ -30,7 +30,7 @@ export async function startEmbeddedSigner(): Promise<ChainSignatureServer | null
     solanaRpcUrl,
     solanaPrivateKey: env.RELAYER_PRIVATE_KEY,
     mpcRootKey: env.MPC_ROOT_KEY,
-    infuraApiKey: env.INFURA_API_KEY,
+    evmRpcUrl: env.NEXT_PUBLIC_SEPOLIA_RPC_URL,
     programId: env.NEXT_PUBLIC_CHAIN_SIGNATURES_PROGRAM_ID,
     isDevnet: true,
     verbose: false,

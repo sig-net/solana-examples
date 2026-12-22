@@ -321,7 +321,7 @@ describe("🏦 ERC20 Deposit, Withdraw and Withdraw with refund Flow", () => {
         solanaRpcUrl: SERVER_CONFIG.SOLANA_RPC_URL,
         solanaPrivateKey: SERVER_CONFIG.SOLANA_PRIVATE_KEY,
         mpcRootKey: CONFIG.MPC_ROOT_PRIVATE_KEY,
-        infuraApiKey: CONFIG.INFURA_API_KEY,
+        evmRpcUrl: CONFIG.SEPOLIA_RPC_URL,
         programId: CONFIG.CHAIN_SIGNATURES_PROGRAM_ID,
         isDevnet: true,
         verbose: false,
