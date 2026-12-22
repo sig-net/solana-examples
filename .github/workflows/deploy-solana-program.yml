@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 45
     env:
       ANCHOR_VERSION: 0.31.1
-      SOLANA_VERSION: 2.2.20
+      SOLANA_VERSION: 4.4.1
       TARGET_REF: ${{ inputs.target_ref || github.ref }}
       SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
       SOLANA_DEPLOYER_PRIVATE_KEY: ${{ secrets.SOLANA_DEPLOYER_PRIVATE_KEY }}
