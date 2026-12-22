@@ -5,11 +5,16 @@ import BN from "bn.js";
 import { SolanaCoreContracts } from "../target/types/solana_core_contracts";
 import { expect } from "chai";
 import { ethers } from "ethers";
-import { contracts, utils as signetUtils } from "@sig-net/signet.js";
+import { contracts, constants as signetConstants } from "@sig-net/signet.js";
 import { ChainSignatureServer } from "fakenet-signer";
 
 const { getRequestIdBidirectional } = contracts.solana;
-import { CONFIG, SERVER_CONFIG, TEST_TIMEOUT_MS } from "../utils/envConfig";
+import {
+  CONFIG,
+  SERVER_CONFIG,
+  TEST_TIMEOUT_MS,
+  deriveMpcPublicKey,
+} from "../utils/envConfig";
 
 const COMPUTE_UNITS = 1_400_000;
 
@@ -360,30 +365,23 @@ describe("🏦 ERC20 Deposit, Withdraw and Withdraw with refund Flow", () => {
     );
 
     const path = provider.wallet.publicKey.toString();
-    const derivedPublicKey = signetUtils.cryptography.deriveChildPublicKey(
-      CONFIG.MPC_ROOT_PUBLIC_KEY as `04${string}`,
+    const derivedPublicKey = deriveMpcPublicKey(
+      signetConstants.KEY_PURPOSES.BIDIRECTIONAL,
       vaultAuthority.toString(),
-      path,
-      CONFIG.SOLANA_CAIP2_ID,
-      CONFIG.KEY_VERSION
+      path
     );
     const derivedAddress = ethers.computeAddress("0x" + derivedPublicKey);
 
-    const signerPublicKey = signetUtils.cryptography.deriveChildPublicKey(
-      CONFIG.MPC_ROOT_PUBLIC_KEY as `04${string}`,
+    const signerPublicKey = deriveMpcPublicKey(
+      signetConstants.KEY_PURPOSES.BIDIRECTIONAL,
       globalVaultAuthority.toString(),
-      "root",
-      CONFIG.SOLANA_CAIP2_ID,
-      CONFIG.KEY_VERSION
+      "root"
     );
     const signerAddress = ethers.computeAddress("0x" + signerPublicKey);
 
-    const mpcRespondPublicKey = signetUtils.cryptography.deriveChildPublicKey(
-      CONFIG.MPC_ROOT_PUBLIC_KEY as `04${string}`,
-      vaultAuthority.toString(),
-      CONFIG.SOLANA_RESPOND_BIDIRECTIONAL_PATH,
-      CONFIG.SOLANA_CAIP2_ID,
-      CONFIG.KEY_VERSION
+    const mpcRespondPublicKey = deriveMpcPublicKey(
+      signetConstants.KEY_PURPOSES.ATTESTATION,
+      vaultAuthority.toString()
     );
     const mpcRespondAddress = ethers.computeAddress("0x" + mpcRespondPublicKey);
 
@@ -650,21 +648,16 @@ describe("🏦 ERC20 Deposit, Withdraw and Withdraw with refund Flow", () => {
       program.programId
     );
 
-    const signerPublicKey = signetUtils.cryptography.deriveChildPublicKey(
-      CONFIG.MPC_ROOT_PUBLIC_KEY as `04${string}`,
+    const signerPublicKey = deriveMpcPublicKey(
+      signetConstants.KEY_PURPOSES.BIDIRECTIONAL,
       globalVaultAuthority.toString(),
-      "root",
-      CONFIG.SOLANA_CAIP2_ID,
-      CONFIG.KEY_VERSION
+      "root"
     );
     const signerAddress = ethers.computeAddress("0x" + signerPublicKey);
 
-    const mpcRespondPublicKey = signetUtils.cryptography.deriveChildPublicKey(
-      CONFIG.MPC_ROOT_PUBLIC_KEY as `04${string}`,
-      globalVaultAuthority.toString(),
-      CONFIG.SOLANA_RESPOND_BIDIRECTIONAL_PATH,
-      CONFIG.SOLANA_CAIP2_ID,
-      CONFIG.KEY_VERSION
+    const mpcRespondPublicKey = deriveMpcPublicKey(
+      signetConstants.KEY_PURPOSES.ATTESTATION,
+      globalVaultAuthority.toString()
     );
     const mpcRespondAddress = ethers.computeAddress("0x" + mpcRespondPublicKey);
 
@@ -944,12 +937,10 @@ describe("🏦 ERC20 Deposit, Withdraw and Withdraw with refund Flow", () => {
       program.programId
     );
 
-    const signerPublicKey = signetUtils.cryptography.deriveChildPublicKey(
-      CONFIG.MPC_ROOT_PUBLIC_KEY as `04${string}`,
+    const signerPublicKey = deriveMpcPublicKey(
+      signetConstants.KEY_PURPOSES.BIDIRECTIONAL,
       globalVaultAuthority.toString(),
-      "root",
-      CONFIG.SOLANA_CAIP2_ID,
-      CONFIG.KEY_VERSION
+      "root"
     );
     const signerAddress = ethers.computeAddress("0x" + signerPublicKey);
 

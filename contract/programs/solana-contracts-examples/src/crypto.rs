@@ -5,9 +5,9 @@
 //!
 //! # Derivation Formula
 //!
-//! The child public key is derived as:
+//! The attestation public key of a sender is derived as:
 //! ```text
-//! derivationPath = "sig.network v2.0.0 epsilon derivation:{chainId}:{predecessorId}:{path}"
+//! derivationPath = "sig.network derivation:2:attestation:{chainId}:{sender}"
 //! epsilon = keccak256(derivationPath)
 //! childPublicKey = parentPublicKey + (epsilon × G)
 //! ethereumAddress = keccak256(childPublicKey)[12..32]
@@ -44,16 +44,15 @@ use libsecp256k1::curve::{Affine, Field, Jacobian, Scalar, AFFINE_G};
 /// Chain ID for Solana (CAIP-2 format)
 const SOLANA_CAIP2_ID: &str = "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp";
 
-/// Path used for respond bidirectional signatures (must match fakenet-signer's CONFIG.SOLANA_RESPOND_BIDIRECTIONAL_PATH)
-const RESPOND_BIDIRECTIONAL_PATH: &str = "solana response key";
-
-/// Derives the epsilon scalar from the derivation path.
+/// Derives the epsilon of `sender`'s attestation key, which signs responses to its requests.
 ///
-/// Formula: epsilon = keccak256("sig.network v2.0.0 epsilon derivation:{chainId}:{predecessorId}:{path}")
-fn derive_epsilon(predecessor_id: &str, path: &str) -> [u8; 32] {
+/// Formula: epsilon = keccak256("sig.network derivation:{keyVersion}:attestation:{chainId}:{sender}")
+fn derive_attestation_epsilon(sender: &str) -> [u8; 32] {
     let derivation_path = format!(
-        "sig.network v2.0.0 epsilon derivation:{}:{}:{}",
-        SOLANA_CAIP2_ID, predecessor_id, path
+        "sig.network derivation:{}:attestation:{}:{}",
+        crate::constants::MPC_KEY_VERSION,
+        SOLANA_CAIP2_ID,
+        sender
     );
     keccak::hash(derivation_path.as_bytes()).to_bytes()
 }
@@ -133,22 +132,20 @@ fn point_add(p1: &Affine, p2: &Affine) -> Affine {
     result
 }
 
-/// Derives the Ethereum address from the MPC root public key and derivation parameters.
+/// Derives the Ethereum address of a sender's attestation key from the MPC root public key.
 ///
 /// # Arguments
 /// * `mpc_root_public_key` - The 64-byte uncompressed secp256k1 public key (without 0x04 prefix)
-/// * `predecessor_id` - The vault authority PDA as a string
-/// * `path` - The derivation path (user's pubkey for deposits, "root" for withdrawals)
+/// * `predecessor_id` - The vault authority PDA that sent the request, as a string
 ///
 /// # Returns
 /// The 20-byte Ethereum address
 pub fn derive_ethereum_address(
     mpc_root_public_key: &[u8; 64],
     predecessor_id: &str,
-    path: &str,
 ) -> Result<[u8; 20]> {
     // Step 1: Compute epsilon = keccak256(derivation_path)
-    let epsilon = derive_epsilon(predecessor_id, path);
+    let epsilon = derive_attestation_epsilon(predecessor_id);
 
     // Step 2: Compute epsilon × G using the secp256k1_recover trick
     let epsilon_g = scalar_mul_generator(&epsilon)?;
@@ -163,7 +160,9 @@ pub fn derive_ethereum_address(
     base_point.set_xy(&base_x, &base_y);
 
     // Step 4: Compute childPublicKey = basePublicKey + (epsilon × G)
-    let child_point = point_add(&base_point, &epsilon_g);
+    let mut child_point = point_add(&base_point, &epsilon_g);
+    child_point.x.normalize();
+    child_point.y.normalize();
 
     // Step 5: Compute Ethereum address = keccak256(childPublicKey)[12..32]
     let mut x_bytes = [0u8; 32];
@@ -185,8 +184,8 @@ pub fn derive_ethereum_address(
 
 /// Derives the expected Ethereum address for a deposit claim (respond bidirectional).
 ///
-/// For deposits, the respond bidirectional signer is derived from the user's vault authority PDA
-/// using the RESPOND_BIDIRECTIONAL_PATH.
+/// For deposits, the respond bidirectional signer is the attestation key of the user's vault
+/// authority PDA.
 pub fn derive_deposit_expected_address(
     mpc_root_public_key: &[u8; 64],
     user_pubkey: &Pubkey,
@@ -197,13 +196,13 @@ pub fn derive_deposit_expected_address(
 
     let predecessor_id = vault_authority.to_string();
 
-    derive_ethereum_address(mpc_root_public_key, &predecessor_id, RESPOND_BIDIRECTIONAL_PATH)
+    derive_ethereum_address(mpc_root_public_key, &predecessor_id)
 }
 
 /// Derives the expected Ethereum address for a withdrawal completion (respond bidirectional).
 ///
-/// For withdrawals, the respond bidirectional signer is derived from the global vault authority PDA
-/// using the RESPOND_BIDIRECTIONAL_PATH.
+/// For withdrawals, the respond bidirectional signer is the attestation key of the global vault
+/// authority PDA.
 pub fn derive_withdrawal_expected_address(mpc_root_public_key: &[u8; 64]) -> Result<[u8; 20]> {
     // Derive the global vault authority PDA
     let (global_vault_authority, _bump) =
@@ -211,7 +210,7 @@ pub fn derive_withdrawal_expected_address(mpc_root_public_key: &[u8; 64]) -> Res
 
     let predecessor_id = global_vault_authority.to_string();
 
-    derive_ethereum_address(mpc_root_public_key, &predecessor_id, RESPOND_BIDIRECTIONAL_PATH)
+    derive_ethereum_address(mpc_root_public_key, &predecessor_id)
 }
 
 #[cfg(test)]
@@ -219,8 +218,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_derive_epsilon() {
-        let epsilon = derive_epsilon("TestPredecessor", "test/path");
-        assert_eq!(epsilon.len(), 32);
+    fn test_derive_attestation_epsilon() {
+        let epsilon = derive_attestation_epsilon("TestPredecessor");
+        let expected = keccak::hash(
+            b"sig.network derivation:2:attestation:solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:TestPredecessor",
+        );
+        assert_eq!(epsilon, expected.to_bytes());
+    }
+
+    // Expected value from keccak256 of the key version 2 attestation path, outside this crate.
+    #[test]
+    fn test_withdrawal_expected_address() {
+        let root = hex::decode(
+            "bb50e2d89a4ed70663d080659fe0ad4b9bc3e06c17a227433966cb59ceee020decddbf6e00192011648d13b1c00af770c0c1bb609d4d3a5c98a43772e0e18ef4",
+        )
+        .unwrap();
+        let address = derive_withdrawal_expected_address(&root.try_into().unwrap()).unwrap();
+        assert_eq!(
+            hex::encode(address),
+            "7ab5f7784dd56bcd6497d3a919cd168530b2e2d3"
+        );
     }
 }
