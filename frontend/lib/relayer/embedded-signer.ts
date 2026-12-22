@@ -4,19 +4,16 @@ import { getFullEnv } from '@/lib/config/env.config';
 
 const SERVER_READY_DELAY_MS = 2000;
 
-let activeServer: ChainSignatureServer | null = null;
+let activeServer: Promise<ChainSignatureServer | null> | null = null;
+let activeUsers = 0;
+let lastShutdown: Promise<void> = Promise.resolve();
 
-export async function startEmbeddedSigner(): Promise<ChainSignatureServer | null> {
+async function startEmbeddedSigner(): Promise<ChainSignatureServer | null> {
   const env = getFullEnv();
 
   if (!env.MPC_ROOT_KEY) {
     console.log('[EmbeddedSigner] MPC_ROOT_KEY not set, using external signer');
     return null;
-  }
-
-  if (activeServer) {
-    console.log('[EmbeddedSigner] Server already running, reusing instance');
-    return activeServer;
   }
 
   const solanaRpcUrl = process.env.NEXT_PUBLIC_HELIUS_RPC_URL;
@@ -40,38 +37,42 @@ export async function startEmbeddedSigner(): Promise<ChainSignatureServer | null
   await server.start();
   await new Promise(resolve => setTimeout(resolve, SERVER_READY_DELAY_MS));
 
-  activeServer = server;
   console.log('[EmbeddedSigner] Server ready');
 
   return server;
 }
 
-export async function stopEmbeddedSigner(): Promise<void> {
-  if (!activeServer) {
-    return;
-  }
-
-  console.log('[EmbeddedSigner] Shutting down...');
-
+async function stopEmbeddedSigner(
+  starting: Promise<ChainSignatureServer | null>,
+): Promise<void> {
   try {
-    await activeServer.shutdown();
+    const server = await starting;
+    if (!server) {
+      return;
+    }
+
+    console.log('[EmbeddedSigner] Shutting down...');
+    await server.shutdown();
   } catch (error) {
     console.error('[EmbeddedSigner] Shutdown error:', error);
-  } finally {
-    activeServer = null;
   }
 }
 
 export async function withEmbeddedSigner<T>(
   fn: () => Promise<T>,
 ): Promise<T> {
-  const server = await startEmbeddedSigner();
+  activeUsers++;
+  activeServer ??= lastShutdown.then(startEmbeddedSigner);
 
   try {
+    await activeServer;
     return await fn();
   } finally {
-    if (server) {
-      await stopEmbeddedSigner();
+    activeUsers--;
+    if (activeUsers === 0) {
+      lastShutdown = stopEmbeddedSigner(activeServer);
+      activeServer = null;
+      await lastShutdown;
     }
   }
 }
