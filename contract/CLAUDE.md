@@ -151,7 +151,8 @@ rewrites it to match `.env` when either has drifted.
 
 - `MPC_WAITS_FOR_ETH_FINALITY` — default `true`. Widens the `waitForEvent`
   budget to 30 minutes, since respond events cannot arrive before the source
-  transaction finalizes. Set `false` for an MPC that responds on inclusion.
+  transaction finalizes. Set `false` for an MPC that responds on inclusion; the
+  local fakenet signer waits for finality, so keep `true` with it.
 - `DISABLE_LOCAL_CHAIN_SIGNATURE_SERVER` — default `true`. The managed networks
   are external, so this stays `true` unless running the local fakenet signer.
 - `SOLANA_RPC_URL`, `SOLANA_PRIVATE_KEY`, `MPC_ROOT_PRIVATE_KEY` — required

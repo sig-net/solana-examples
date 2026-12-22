@@ -4,9 +4,22 @@ import { getFullEnv } from '@/lib/config/env.config';
 
 const SERVER_READY_DELAY_MS = 2000;
 
-let activeServer: Promise<ChainSignatureServer | null> | null = null;
-let activeUsers = 0;
-let lastShutdown: Promise<void> = Promise.resolve();
+interface SignerState {
+  server: Promise<ChainSignatureServer | null> | null;
+  users: number;
+  lastShutdown: Promise<void>;
+}
+
+// On globalThis because a hot reload in `next dev` gives each route its own
+// copy of this module, and a second signer on the same port exits the process.
+const globals = globalThis as typeof globalThis & {
+  embeddedSigner?: SignerState;
+};
+const signer = (globals.embeddedSigner ??= {
+  server: null,
+  users: 0,
+  lastShutdown: Promise.resolve(),
+});
 
 async function startEmbeddedSigner(): Promise<ChainSignatureServer | null> {
   const env = getFullEnv();
@@ -61,18 +74,18 @@ async function stopEmbeddedSigner(
 export async function withEmbeddedSigner<T>(
   fn: () => Promise<T>,
 ): Promise<T> {
-  activeUsers++;
-  activeServer ??= lastShutdown.then(startEmbeddedSigner);
+  signer.users++;
+  signer.server ??= signer.lastShutdown.then(startEmbeddedSigner);
 
   try {
-    await activeServer;
+    await signer.server;
     return await fn();
   } finally {
-    activeUsers--;
-    if (activeUsers === 0) {
-      lastShutdown = stopEmbeddedSigner(activeServer);
-      activeServer = null;
-      await lastShutdown;
+    signer.users--;
+    if (signer.users === 0) {
+      signer.lastShutdown = stopEmbeddedSigner(signer.server);
+      signer.server = null;
+      await signer.lastShutdown;
     }
   }
 }
