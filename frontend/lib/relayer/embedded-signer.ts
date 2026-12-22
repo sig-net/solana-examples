@@ -4,19 +4,29 @@ import { getFullEnv } from '@/lib/config/env.config';
 
 const SERVER_READY_DELAY_MS = 2000;
 
-let activeServer: ChainSignatureServer | null = null;
+interface SignerState {
+  server: Promise<ChainSignatureServer | null> | null;
+  users: number;
+  lastShutdown: Promise<void>;
+}
 
-export async function startEmbeddedSigner(): Promise<ChainSignatureServer | null> {
+// On globalThis because a hot reload in `next dev` gives each route its own
+// copy of this module, and a second signer on the same port exits the process.
+const globals = globalThis as typeof globalThis & {
+  embeddedSigner?: SignerState;
+};
+const signer = (globals.embeddedSigner ??= {
+  server: null,
+  users: 0,
+  lastShutdown: Promise.resolve(),
+});
+
+async function startEmbeddedSigner(): Promise<ChainSignatureServer | null> {
   const env = getFullEnv();
 
   if (!env.MPC_ROOT_KEY) {
     console.log('[EmbeddedSigner] MPC_ROOT_KEY not set, using external signer');
     return null;
-  }
-
-  if (activeServer) {
-    console.log('[EmbeddedSigner] Server already running, reusing instance');
-    return activeServer;
   }
 
   const solanaRpcUrl = process.env.NEXT_PUBLIC_HELIUS_RPC_URL;
@@ -30,7 +40,7 @@ export async function startEmbeddedSigner(): Promise<ChainSignatureServer | null
     solanaRpcUrl,
     solanaPrivateKey: env.RELAYER_PRIVATE_KEY,
     mpcRootKey: env.MPC_ROOT_KEY,
-    infuraApiKey: env.INFURA_API_KEY,
+    evmRpcUrl: env.NEXT_PUBLIC_SEPOLIA_RPC_URL,
     programId: env.NEXT_PUBLIC_CHAIN_SIGNATURES_PROGRAM_ID,
     isDevnet: true,
     verbose: false,
@@ -40,38 +50,42 @@ export async function startEmbeddedSigner(): Promise<ChainSignatureServer | null
   await server.start();
   await new Promise(resolve => setTimeout(resolve, SERVER_READY_DELAY_MS));
 
-  activeServer = server;
   console.log('[EmbeddedSigner] Server ready');
 
   return server;
 }
 
-export async function stopEmbeddedSigner(): Promise<void> {
-  if (!activeServer) {
-    return;
-  }
-
-  console.log('[EmbeddedSigner] Shutting down...');
-
+async function stopEmbeddedSigner(
+  starting: Promise<ChainSignatureServer | null>,
+): Promise<void> {
   try {
-    await activeServer.shutdown();
+    const server = await starting;
+    if (!server) {
+      return;
+    }
+
+    console.log('[EmbeddedSigner] Shutting down...');
+    await server.shutdown();
   } catch (error) {
     console.error('[EmbeddedSigner] Shutdown error:', error);
-  } finally {
-    activeServer = null;
   }
 }
 
 export async function withEmbeddedSigner<T>(
   fn: () => Promise<T>,
 ): Promise<T> {
-  const server = await startEmbeddedSigner();
+  signer.users++;
+  signer.server ??= signer.lastShutdown.then(startEmbeddedSigner);
 
   try {
+    await signer.server;
     return await fn();
   } finally {
-    if (server) {
-      await stopEmbeddedSigner();
+    signer.users--;
+    if (signer.users === 0) {
+      signer.lastShutdown = stopEmbeddedSigner(signer.server);
+      signer.server = null;
+      await signer.lastShutdown;
     }
   }
 }

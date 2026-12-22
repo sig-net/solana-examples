@@ -151,16 +151,17 @@ rewrites it to match `.env` when either has drifted.
 
 - `MPC_WAITS_FOR_ETH_FINALITY` — default `true`. Widens the `waitForEvent`
   budget to 30 minutes, since respond events cannot arrive before the source
-  transaction finalizes. Set `false` for an MPC that responds on inclusion.
+  transaction finalizes. Set `false` for an MPC that responds on inclusion; the
+  local fakenet signer waits for finality, so keep `true` with it.
 - `DISABLE_LOCAL_CHAIN_SIGNATURE_SERVER` — default `true`. The managed networks
   are external, so this stays `true` unless running the local fakenet signer.
 - `SOLANA_RPC_URL`, `SOLANA_PRIVATE_KEY`, `MPC_ROOT_PRIVATE_KEY` — required
   **only** when `DISABLE_LOCAL_CHAIN_SIGNATURE_SERVER=false`. The local fakenet
   signer is their sole consumer; the suite itself reaches Solana through
   `AnchorProvider.env()`.
-- `INFURA_API_KEY` — the fallback source for `SEPOLIA_RPC_URL`, and required
-  when `DISABLE_LOCAL_CHAIN_SIGNATURE_SERVER=false` because the fakenet signer
-  takes an Infura key directly.
+- `INFURA_API_KEY` — the fallback source for `SEPOLIA_RPC_URL`. With
+  `DISABLE_LOCAL_CHAIN_SIGNATURE_SERVER=false` that endpoint must also serve
+  `debug_traceTransaction`, which the fakenet signer reads outputs from.
 - `BITCOIN_NETWORK` — `regtest` or `testnet`.
 
 See `.env.example` for a working template.

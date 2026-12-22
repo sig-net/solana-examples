@@ -4,7 +4,7 @@ A Next.js application for bridging assets between Solana and EVM chains using ch
 
 ## Prerequisites
 
-- Node.js 20.x or higher
+- Node.js 22.12 or higher
 - pnpm 10.13.1
 - A Solana wallet (Phantom, Solflare, etc.)
 - An Ethereum wallet (MetaMask, WalletConnect, etc.)
@@ -32,7 +32,7 @@ cp .env.example .env
 # RPC Endpoints
 NEXT_PUBLIC_HELIUS_RPC_URL="https://devnet.helius-rpc.com/?api-key=YOUR_API_KEY"
 NEXT_PUBLIC_ALCHEMY_API_KEY="YOUR_ALCHEMY_API_KEY"
-INFURA_API_KEY="YOUR_INFURA_API_KEY"
+NEXT_PUBLIC_SEPOLIA_RPC_URL="YOUR_SEPOLIA_RPC_URL"
 
 # Private key for relayer (array format)
 RELAYER_PRIVATE_KEY="[179,4,195,...]"
@@ -49,6 +49,7 @@ NEXT_PUBLIC_MPC_ROOT_PUBLIC_KEY="0x04..."
 NEXT_PUBLIC_RESPONDER_ADDRESS="YOUR_RESPONDER_ADDRESS"
 
 # Optional: Embedded signer (for local development)
+# NEXT_PUBLIC_SEPOLIA_RPC_URL must then serve debug_traceTransaction
 MPC_ROOT_KEY="0x..."
 ```
 
