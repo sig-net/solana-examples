@@ -52,7 +52,7 @@ jobs:
       fail-fast: false
     env:
       ANCHOR_VERSION: 0.31.1
-      SOLANA_VERSION: 2.2.20
+      SOLANA_VERSION: 4.4.1
       TARGET_REF: ${{ inputs.target_ref || 'main' }}
       SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
       INFURA_API_KEY: ${{ secrets.INFURA_API_KEY }}
